@@ -23,11 +23,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
+
+const allowedOrigins = Array.from(new Set([env.CLIENT_URL, env.SERVER_URL]));
 
 const io = new SocketIOServer(server, {
   cors: {
-    origin: env.CLIENT_URL,
+    origin: allowedOrigins,
     credentials: true,
   },
 });
@@ -44,7 +47,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: allowedOrigins,
     credentials: true,
   })
 );

@@ -63,6 +63,20 @@ Open `http://localhost:5173` in your browser.
 ---
 
 ## Production Deployment
+
+### Option 1: Deploy to Render (1-Click Blueprint)
+This repository includes a ready-to-use `render.yaml` Blueprint configuring:
+- **Render PostgreSQL** (`auction-drama-db`)
+- **Node Web Service** (`ycs-auction-drama`) running `npm run render:build` and `npm run render:start`
+
+Steps:
+1. Push your repo to GitHub (`https://github.com/yashas-cmd-spec/auction-drama`).
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint**.
+3. Connect `yashas-cmd-spec/auction-drama` and click **Apply**.
+4. Render automatically provisions PostgreSQL, switches Prisma to PostgreSQL (`schema.postgres.prisma`), generates & pushes the schema, seeds the 10 teams & all seasons (including the 282-player Official Mini Auction register), builds the React frontend + Express/Socket.IO server, and serves everything on HTTPS.
+5. *(Optional for Google Sign-In)* Add your Render callback URL (`https://<your-render-service>.onrender.com/api/auth/google/callback`) to Google Cloud Console, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Render's **Environment** tab.
+
+### Option 2: Self-Hosted Build
 ```bash
 npm run build   # compiles server TypeScript to server/dist and bundles client to client/dist
 npm run start   # serves API, Socket.IO, and static client/dist from port 4000

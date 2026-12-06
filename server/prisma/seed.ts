@@ -1129,6 +1129,19 @@ const IPL_2026_PLAYERS: SeedPlayer[] = [
 async function main() {
   console.log('Seeding YCS PRESENTS - AUCTION DRAMA database...');
 
+  if (!process.argv.includes('--force')) {
+    const [teamCount, miniCount, ipl26Count, ipl25Count] = await Promise.all([
+      prisma.team.count(),
+      prisma.player.count({ where: { season: { code: 'IPL_2027_MINI' } } }),
+      prisma.player.count({ where: { season: { code: 'IPL_2026' } } }),
+      prisma.player.count({ where: { season: { code: 'IPL_2025' } } }),
+    ]);
+    if (teamCount === 10 && miniCount === 282 && ipl26Count >= 70 && ipl25Count >= 43) {
+      console.log('Database already seeded with all 10 teams and 3 seasons. Skipping.');
+      return;
+    }
+  }
+
   for (const team of TEAMS) {
     await prisma.team.upsert({
       where: { code: team.code },

@@ -10,7 +10,9 @@
     "db:generate": "npm --prefix server run db:generate",
     "db:push": "npm --prefix server run db:push",
     "db:seed": "npm --prefix server run db:seed",
-    "setup": "npm install && npm --prefix server install && npm --prefix client install && npm run db:generate && npm run db:push && npm run db:seed"
+    "setup": "npm install && npm --prefix server install && npm --prefix client install && npm run db:generate && npm run db:push && npm run db:seed",
+    "render:build": "node -e \"require('fs').copyFileSync('server/prisma/schema.postgres.prisma','server/prisma/schema.prisma')\" && npm install --include=dev && npm --prefix server install --include=dev && npm --prefix client install --include=dev && npm run db:generate && npm run build",
+    "render:start": "npm --prefix server exec -- prisma db push --skip-generate && npm run db:seed && npm run start"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

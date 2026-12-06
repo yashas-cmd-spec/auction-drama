@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String?      @unique
+  googleId     String?      @unique
+  authProvider String       @default("GUEST") // GOOGLE | GUEST
+  role         String       @default("USER")  // USER | ADMIN
+  isGuest      Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  profile      UserProfile?
+  ownedRooms   Room[]       @relation("RoomOwner")
+  memberships  RoomMember[]
+  bids         Bid[]
+  transactions AuctionTransaction[]
+  roomEvents   RoomEvent[]
+}
+
+model UserProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  displayName  String
+  avatarUrl    String?
+  onlineStatus String   @default("ONLINE") // ONLINE | OFFLINE | IN_AUCTION
+  introSeen    Boolean  @default(false)
+  lastSeenAt   DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuctionSeason {
+  id                    String   @id @default(cuid())
+  code                  String   @unique // e.g. IPL_2026, IPL_2025
+  name                  String
+  year                  Int
+  isDefault             Boolean  @default(false)
+  purseLakhs            Int      // e.g. 12500 = ₹125 Cr
+  minSquadSize          Int      @default(18)
+  maxSquadSize          Int      @default(25)
+  maxOverseas           Int      @default(8)
+  defaultIncrementLakhs Int      @default(25)
+  source                String
+  lastUpdated           DateTime @default(now())
+
+  players  Player[]
+  rooms    Room[]
+  auctions Auction[]
+}
+
+model Team {
+  id             String @id @default(cuid())
+  code           String @unique // CSK, DC, GT, KKR, LSG, MI, PBKS, RR, RCB, SRH
+  name           String
+  shortName      String
+  logoUrl        String
+  primaryColor   String
+  secondaryColor String
+  accentColor    String
+
+  members      RoomMember[]
+  bids         Bid[]
+  squads       TeamSquad[]
+  wonPlayers   AuctionPlayer[]      @relation("WinningTeam")
+  transactions AuctionTransaction[]
+}
+
+model Player {
+  id                        String   @id @default(cuid())
+  externalId                String   @unique
+  fullName                  String
+  photoUrl                  String?
+  country                   String
+  isOverseas                Boolean  @default(false)
+  playingRole               String   // BATTER | BOWLER | ALL_ROUNDER | WICKETKEEPER
+  battingStyle              String
+  bowlingStyle              String
+  category                  String   // CAPPED_INDIAN | UNCAPPED_INDIAN | OVERSEAS
+  cuaStatus                 String?  // Capped | Uncapped | Associate
+  registerOrder             Int?     // Exact List Sr. No. from official register
+  setNumber                 Int?     // Exact Set No. from official register
+  setCode                   String?  // Exact Set code (e.g. BA1, AL1, UBA1)
+  stateAssociation          String?
+  dob                       String?
+  age                       Int?
+  testCaps                  Int?
+  odiCaps                   Int?
+  t20Caps                   Int?
+  iplCaps                   Int?
+  ipl2026Caps               Int?
+  basePriceLakhs            Int
+  seasonId                  String
+  previousTeamCode          String?
+  previousAuctionPriceLakhs Int?
+  previousAuctionNote       String?
+  source                    String
+  lastUpdated               DateTime @default(now())
+
+  season         AuctionSeason        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  auctionEntries AuctionPlayer[]
+  transactions   AuctionTransaction[]
+
+  @@index([seasonId, registerOrder])
+  @@index([seasonId, setNumber])
+  @@index([seasonId, playingRole])
+  @@index([seasonId, category])
+  @@index([fullName])
+}
+
+model Room {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  isPublic        Boolean  @default(true)
+  ownerId         String
+  status          String   @default("WAITING") // WAITING | STARTING_SOON | LIVE_AUCTION | PAUSED | COMPLETED | CLOSED
+  maxParticipants Int      @default(10)
+  seasonId        String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  owner    User            @relation("RoomOwner", fields: [ownerId], references: [id])
+  season   AuctionSeason   @relation(fields: [seasonId], references: [id])
+  settings AuctionSetting?
+  members  RoomMember[]
+  auction  Auction?
+  events   RoomEvent[]
+
+  @@index([isPublic, status])
+  @@index([code])
+}
+
+model AuctionSetting {
+  id                  String  @id @default(cuid())
+  roomId              String  @unique
+  auctionMode         String  @default("STANDARD") // STANDARD | OFFICIAL_MINI_AUCTION
+  purseLakhs          Int     @default(12500)
+  minSquadSize        Int     @default(18)
+  maxSquadSize        Int     @default(25)
+  maxOverseas         Int     @default(8)
+  bidIncrementLakhs   Int     @default(25)
+  timerDurationSec    Int     @default(20)
+  categoryFilter      String  @default("ALL") // JSON list or ALL
+  allowDuplicateTeams Boolean @default(false)
+  allowGuests         Boolean @default(true)
+  minParticipants     Int     @default(2)
+  rulesSummary        String  @default("Official IPL Auction Rules")
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+}
+
+model RoomMember {
+  id               String   @id @default(cuid())
+  roomId           String
+  userId           String
+  teamId           String?
+  isOwner          Boolean  @default(false)
+  isReady          Boolean  @default(false)
+  isKicked         Boolean  @default(false)
+  connectionStatus String   @default("CONNECTED") // CONNECTED | DISCONNECTED
+  joinedAt         DateTime @default(now())
+
+  room Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team Team? @relation(fields: [teamId], references: [id])
+
+  @@unique([roomId, userId])
+  @@index([roomId, isKicked])
+}
+
+model Auction {
+  id                     String    @id @default(cuid())
+  roomId                 String    @unique
+  seasonId               String
+  status                 String    @default("NOT_STARTED") // NOT_STARTED | LIVE | PAUSED | COMPLETED
+  currentOrderIndex      Int       @default(0)
+  currentAuctionPlayerId String?
+  currentBidLakhs        Int       @default(0)
+  highestBidderTeamId    String?
+  highestBidderUserId    String?
+  timerEndsAt            DateTime?
+  pausedRemainingMs      Int?
+  startedAt              DateTime?
+  endedAt                DateTime?
+
+  room         Room                 @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  season       AuctionSeason        @relation(fields: [seasonId], references: [id])
+  players      AuctionPlayer[]
+  bids         Bid[]
+  teamSquads   TeamSquad[]
+  transactions AuctionTransaction[]
+}
+
+model AuctionPlayer {
+  id            String    @id @default(cuid())
+  auctionId     String
+  playerId      String
+  orderIndex    Int
+  status        String    @default("PENDING") // PENDING | ACTIVE | SOLD | UNSOLD | SKIPPED
+  finalBidLakhs Int?
+  winningTeamId String?
+  soldAt        DateTime?
+
+  auction     Auction             @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  player      Player              @relation(fields: [playerId], references: [id])
+  winningTeam Team?               @relation("WinningTeam", fields: [winningTeamId], references: [id])
+  bids        Bid[]
+  transaction AuctionTransaction?
+
+  @@unique([auctionId, playerId])
+  @@index([auctionId, orderIndex])
+  @@index([auctionId, status])
+}
+
+model Bid {
+  id              String   @id @default(cuid())
+  auctionId       String
+  auctionPlayerId String
+  userId          String
+  teamId          String
+  amountLakhs     Int
+  createdAt       DateTime @default(now())
+
+  auction       Auction       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  auctionPlayer AuctionPlayer @relation(fields: [auctionPlayerId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id])
+  team          Team          @relation(fields: [teamId], references: [id])
+
+  @@index([auctionPlayerId, amountLakhs])
+}
+
+model TeamSquad {
+  id                  String  @id @default(cuid())
+  auctionId           String
+  teamId              String
+  ownerUserId         String?
+  purseTotalLakhs     Int
+  purseRemainingLakhs Int
+  totalSpentLakhs     Int     @default(0)
+  playersCount        Int     @default(0)
+  overseasCount       Int     @default(0)
+
+  auction Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  team    Team    @relation(fields: [teamId], references: [id])
+
+  @@unique([auctionId, teamId])
+}
+
+model AuctionTransaction {
+  id              String   @id @default(cuid())
+  auctionId       String
+  auctionPlayerId String   @unique
+  playerId        String
+  teamId          String?
+  buyerUserId     String?
+  status          String   // SOLD | UNSOLD
+  amountLakhs     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  auction       Auction       @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  auctionPlayer AuctionPlayer @relation(fields: [auctionPlayerId], references: [id], onDelete: Cascade)
+  player        Player        @relation(fields: [playerId], references: [id])
+  team          Team?         @relation(fields: [teamId], references: [id])
+  buyerUser     User?         @relation(fields: [buyerUserId], references: [id])
+
+  @@index([auctionId, createdAt])
+}
+
+model RoomEvent {
+  id          String   @id @default(cuid())
+  roomId      String
+  actorUserId String?
+  eventType   String
+  message     String
+  metadata    String?
+  createdAt   DateTime @default(now())
+
+  room      Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  actorUser User? @relation(fields: [actorUserId], references: [id])
+
+  @@index([roomId, createdAt])
+}

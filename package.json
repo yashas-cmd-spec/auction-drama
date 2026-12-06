@@ -1,0 +1,18 @@
+{
+  "name": "ycs-presents-auction-drama",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YCS PRESENTS - AUCTION DRAMA: Full-Stack Real-Time Multiplayer IPL Auction Simulation Game",
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c yellow,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "db:generate": "npm --prefix server run db:generate",
+    "db:push": "npm --prefix server run db:push",
+    "db:seed": "npm --prefix server run db:seed",
+    "setup": "npm install && npm --prefix server install && npm --prefix client install && npm run db:generate && npm run db:push && npm run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

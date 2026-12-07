@@ -1130,23 +1130,21 @@ async function main() {
   console.log('Seeding YCS PRESENTS - AUCTION DRAMA database...');
 
   if (!process.argv.includes('--force')) {
-    const [teamCount, miniCount, marqueeSetCount, marqueedListCount, ipl26Count, ipl25Count] = await Promise.all([
+    const [teamCount, miniCount, marqueedListCount, ipl26Count, ipl25Count] = await Promise.all([
       prisma.team.count(),
       prisma.player.count({ where: { season: { code: 'IPL_2027_MINI' } } }),
-      prisma.player.count({ where: { season: { code: 'IPL_2027_MINI' }, setCode: 'MARQUEE' } }),
       prisma.player.count({ where: { season: { code: 'MARQUEE_PLAYERS_LIST' } } }),
       prisma.player.count({ where: { season: { code: 'IPL_2026' } } }),
       prisma.player.count({ where: { season: { code: 'IPL_2025' } } }),
     ]);
     if (
       teamCount === 10 &&
-      miniCount >= 298 &&
-      marqueeSetCount >= 16 &&
+      miniCount === 282 &&
       marqueedListCount >= 144 &&
       ipl26Count >= 70 &&
       ipl25Count >= 43
     ) {
-      console.log('Database already seeded with all 10 teams, 4 seasons, and Marquee datasets. Skipping.');
+      console.log('Database already seeded with all 10 teams, 4 seasons, and exact 282-player IPL 2027 register. Skipping.');
       return;
     }
   }
@@ -1273,7 +1271,7 @@ async function main() {
       maxOverseas: 8,
       defaultIncrementLakhs: 25,
       source: 'TATA_IPL_2027_Auction_List_3rd_December.pdf',
-      lastUpdated: new Date('2026-12-07T00:00:00Z'),
+      lastUpdated: new Date('2026-12-03T00:00:00Z'),
     },
     create: {
       code: 'IPL_2027_MINI',
@@ -1286,62 +1284,17 @@ async function main() {
       maxOverseas: 8,
       defaultIncrementLakhs: 25,
       source: 'TATA_IPL_2027_Auction_List_3rd_December.pdf',
-      lastUpdated: new Date('2026-12-07T00:00:00Z'),
+      lastUpdated: new Date('2026-12-03T00:00:00Z'),
     },
   });
 
-  // Notable capped Indian & Overseas international stars already in the 282-player register
-  // Flagged with isMarquee=true so the Marquee Players category surfaces them without duplicating records or altering their official sets.
-  const REGISTER_MARQUEE_NAMES = new Set([
-    // Capped / famous Indian internationals in register
-    'Deepak Chahar',
-    'Avesh Khan',
-    'Akash Deep',
-    'Jaydev Unadkat',
-    'Tushar Deshpande',
-    'Umesh Yadav',
-    'Karun Nair',
-    'Deepak Hooda',
-    'Rahul Tripathi',
-    'Kuldeep Sen',
-    'Shivam Mavi',
-    'Umran Malik',
-    'Nitish Rana',
-    'Ishant Sharma',
-    'Chetan Sakariya',
-    'Mayank Markande',
-    'Shahrukh Khan',
-    // Notable capped Overseas international stars in register
-    'Ben Stokes',
-    'Trent Boult',
-    'Rachin Ravindra',
-    'Daryl Mitchell',
-    'Wanindu Hasaranga',
-    'Shimron Hetmyer',
-    'Matheesha Pathirana',
-    'Anrich Nortje',
-    'Maheesh Theekshana',
-    'Mujeeb Ur Rahman',
-    'Fazalhaq Farooqi',
-    'Gerald Coetzee',
-    'Michael Bracewell',
-    'Mohammad Nabi',
-    'Jake Fraser-McGurk',
-    'Shai Hope',
-    'Kusal Mendis',
-    'Adam Milne',
-    'Reece Topley',
-    'Dushmantha Chameera',
-    'Spencer Johnson',
-    'Riley Meredith',
-    'Shamar Joseph',
-    "Will O'Rourke",
-    'Wiaan Mulder',
-    'Dan Lawrence',
-    'Tom Curran',
-    'Dunith Wellalage',
-    'Duan Jansen',
-  ]);
+  // Remove any previously added extra MARQUEE set entries from IPL_2027_MINI so it strictly follows the 282-player / 39-set official register
+  await prisma.player.deleteMany({
+    where: {
+      seasonId: season2027Mini.id,
+      setCode: 'MARQUEE',
+    },
+  });
 
   const regPath = path.resolve(__dirname, 'data/tata_ipl_2027_register.json');
   const regRows: Array<{
@@ -1390,7 +1343,7 @@ async function main() {
       bowlingStyle: r.bowlingStyle,
       category,
       cuaStatus: r.cuaStatus,
-      isMarquee: REGISTER_MARQUEE_NAMES.has(r.fullName),
+      isMarquee: false,
       registerOrder: r.srNo,
       setNumber: r.setNo,
       setCode: r.setCode,
@@ -1413,76 +1366,6 @@ async function main() {
 
     await prisma.player.upsert({
       where: { externalId: extId },
-      update: data,
-      create: data,
-    });
-  }
-
-  // Seed additional eligible Marquee Players Set (Set 0 • MARQUEE) alongside Sets 1–39 without modifying existing sets
-  const marqueePath = path.resolve(__dirname, 'data/ipl_2027_marquee_players.json');
-  const marqueeRows: Array<{
-    externalId: string;
-    registerOrder: number;
-    setNo: number;
-    setCode: string;
-    fullName: string;
-    country: string;
-    stateAssociation: string | null;
-    dob: string | null;
-    age: number | null;
-    specialism: string;
-    battingStyle: string;
-    bowlingStyle: string;
-    testCaps: number | null;
-    odiCaps: number | null;
-    t20Caps: number | null;
-    iplCaps: number | null;
-    previousTeamCode: string | null;
-    ipl2026Caps: number | null;
-    cuaStatus: string;
-    basePriceLakhs: number;
-  }> = JSON.parse(fs.readFileSync(marqueePath, 'utf-8'));
-
-  for (const m of marqueeRows) {
-    const isOverseas = m.country !== 'India';
-    const playingRole =
-      m.specialism === 'ALL-ROUNDER'
-        ? 'ALL_ROUNDER'
-        : (m.specialism as 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKETKEEPER');
-    const category = isOverseas ? 'OVERSEAS' : 'CAPPED_INDIAN';
-    const data = {
-      externalId: m.externalId,
-      fullName: m.fullName,
-      photoUrl: null,
-      country: m.country,
-      isOverseas,
-      playingRole,
-      battingStyle: m.battingStyle,
-      bowlingStyle: m.bowlingStyle,
-      category,
-      cuaStatus: m.cuaStatus,
-      isMarquee: true,
-      registerOrder: m.registerOrder,
-      setNumber: m.setNo,
-      setCode: m.setCode,
-      stateAssociation: m.stateAssociation,
-      dob: m.dob,
-      age: m.age,
-      testCaps: m.testCaps,
-      odiCaps: m.odiCaps,
-      t20Caps: m.t20Caps,
-      iplCaps: m.iplCaps,
-      ipl2026Caps: m.ipl2026Caps,
-      basePriceLakhs: m.basePriceLakhs,
-      seasonId: season2027Mini.id,
-      previousTeamCode: m.previousTeamCode,
-      previousAuctionPriceLakhs: null,
-      previousAuctionNote: `Marquee Players Set • ${isOverseas ? 'Overseas' : 'Indian'} Capped Star`,
-      source: 'IPL 2027 Mini Auction Marquee Players Pool',
-      lastUpdated: new Date('2026-12-07T00:00:00Z'),
-    };
-    await prisma.player.upsert({
-      where: { externalId: m.externalId },
       update: data,
       create: data,
     });
@@ -1572,7 +1455,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${TEAMS.length} teams, 4 seasons (IPL_2027_MINI: ${regRows.length} register + ${marqueeRows.length} Marquee, MARQUEE_PLAYERS_LIST: ${marqueedListRows.length} capped players, IPL_2026: ${IPL_2026_PLAYERS.length} players, IPL_2025: ${IPL_2025_PLAYERS.length} players).`
+    `Seeded ${TEAMS.length} teams, 4 seasons (IPL_2027_MINI: ${regRows.length} register players in 39 sets, MARQUEE_PLAYERS_LIST: ${marqueedListRows.length} capped players, IPL_2026: ${IPL_2026_PLAYERS.length} players, IPL_2025: ${IPL_2025_PLAYERS.length} players).`
   );
 }
 

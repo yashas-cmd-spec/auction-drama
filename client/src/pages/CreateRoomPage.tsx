@@ -185,11 +185,11 @@ export const CreateRoomPage: React.FC = () => {
                   <ListOrdered className="w-4 h-4" /> Official Mini Auction Mode
                 </span>
                 <span className="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-[10px] font-bold uppercase text-red-300">
-                  Marquee + 39 Sets
+                  39 Sets • 282 Players
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-1.5">
-                Official IPL 2027 Mini Auction with team-wise purses (₹8.75–47.45 Cr), retained squads, overseas slot limits, Marquee Players + Sets 1–39.
+                Official IPL 2027 Mini Auction with team-wise purses (₹8.75–47.45 Cr), retained squads, overseas slot limits, and Sets 1–39 (Lot #1 → #282).
               </p>
             </button>
 
@@ -439,7 +439,7 @@ export const CreateRoomPage: React.FC = () => {
             {auctionMode === 'OFFICIAL_MINI_AUCTION' ||
             seasons.find((s) => s.id === seasonId)?.code === 'IPL_2027_MINI' ? (
               <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2.5">
-                Marquee Players set + all 282 register players across Sets 1–39 are locked in exact official order (no omissions).
+                All 282 register players across Sets 1–39 are locked in exact official order (no omissions).
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">

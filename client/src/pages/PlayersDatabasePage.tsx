@@ -187,9 +187,9 @@ export const PlayersDatabasePage: React.FC = () => {
           onClick={() => {
             soundEngine.playClick();
             setViewSection('MARQUEE');
-            const mini = seasons.find((s) => s.code === 'IPL_2027_MINI');
-            if (mini && seasonId !== mini.id) {
-              setSeasonId(mini.id);
+            const marqSeason = seasons.find((s) => s.code === 'MARQUEE_PLAYERS_LIST');
+            if (marqSeason && seasonId !== marqSeason.id) {
+              setSeasonId(marqSeason.id);
             }
           }}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition ${

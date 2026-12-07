@@ -1289,12 +1289,32 @@ async function main() {
   });
 
   // Remove any previously added extra MARQUEE set entries from IPL_2027_MINI so it strictly follows the 282-player / 39-set official register
-  await prisma.player.deleteMany({
+  const oldMarqueePlayers = await prisma.player.findMany({
     where: {
       seasonId: season2027Mini.id,
       setCode: 'MARQUEE',
     },
+    select: { id: true },
   });
+  if (oldMarqueePlayers.length > 0) {
+    const oldMarqIds = oldMarqueePlayers.map((p) => p.id);
+    const oldApRows = await prisma.auctionPlayer.findMany({
+      where: { playerId: { in: oldMarqIds } },
+      select: { id: true },
+    });
+    if (oldApRows.length > 0) {
+      const oldApIds = oldApRows.map((ap) => ap.id);
+      await prisma.auction.updateMany({
+        where: { currentAuctionPlayerId: { in: oldApIds } },
+        data: { currentAuctionPlayerId: null },
+      });
+      await prisma.bid.deleteMany({ where: { auctionPlayerId: { in: oldApIds } } });
+      await prisma.auctionTransaction.deleteMany({ where: { auctionPlayerId: { in: oldApIds } } });
+      await prisma.auctionPlayer.deleteMany({ where: { id: { in: oldApIds } } });
+    }
+    await prisma.auctionTransaction.deleteMany({ where: { playerId: { in: oldMarqIds } } });
+    await prisma.player.deleteMany({ where: { id: { in: oldMarqIds } } });
+  }
 
   const regPath = path.resolve(__dirname, 'data/tata_ipl_2027_register.json');
   const regRows: Array<{

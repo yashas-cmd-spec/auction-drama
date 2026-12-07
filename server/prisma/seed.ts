@@ -1130,15 +1130,23 @@ async function main() {
   console.log('Seeding YCS PRESENTS - AUCTION DRAMA database...');
 
   if (!process.argv.includes('--force')) {
-    const [teamCount, miniCount, marqueeSetCount, ipl26Count, ipl25Count] = await Promise.all([
+    const [teamCount, miniCount, marqueeSetCount, marqueedListCount, ipl26Count, ipl25Count] = await Promise.all([
       prisma.team.count(),
       prisma.player.count({ where: { season: { code: 'IPL_2027_MINI' } } }),
       prisma.player.count({ where: { season: { code: 'IPL_2027_MINI' }, setCode: 'MARQUEE' } }),
+      prisma.player.count({ where: { season: { code: 'MARQUEE_PLAYERS_LIST' } } }),
       prisma.player.count({ where: { season: { code: 'IPL_2026' } } }),
       prisma.player.count({ where: { season: { code: 'IPL_2025' } } }),
     ]);
-    if (teamCount === 10 && miniCount >= 298 && marqueeSetCount >= 16 && ipl26Count >= 70 && ipl25Count >= 43) {
-      console.log('Database already seeded with all 10 teams, 3 seasons, and Marquee Players set. Skipping.');
+    if (
+      teamCount === 10 &&
+      miniCount >= 298 &&
+      marqueeSetCount >= 16 &&
+      marqueedListCount >= 144 &&
+      ipl26Count >= 70 &&
+      ipl25Count >= 43
+    ) {
+      console.log('Database already seeded with all 10 teams, 4 seasons, and Marquee datasets. Skipping.');
       return;
     }
   }
@@ -1480,8 +1488,91 @@ async function main() {
     });
   }
 
+  // Seed standalone Auction Season Dataset: Marqueed Players List (All Capped Indians + Capped Overseas)
+  const seasonMarqueedList = await prisma.auctionSeason.upsert({
+    where: { code: 'MARQUEE_PLAYERS_LIST' },
+    update: {
+      name: 'Marqueed Players List',
+      year: 2027,
+      isDefault: false,
+      purseLakhs: 12500,
+      minSquadSize: 18,
+      maxSquadSize: 25,
+      maxOverseas: 8,
+      defaultIncrementLakhs: 25,
+      source: 'Marqueed Players List (Capped Indians & Capped Overseas)',
+      lastUpdated: new Date('2026-12-07T00:00:00Z'),
+    },
+    create: {
+      code: 'MARQUEE_PLAYERS_LIST',
+      name: 'Marqueed Players List',
+      year: 2027,
+      isDefault: false,
+      purseLakhs: 12500,
+      minSquadSize: 18,
+      maxSquadSize: 25,
+      maxOverseas: 8,
+      defaultIncrementLakhs: 25,
+      source: 'Marqueed Players List (Capped Indians & Capped Overseas)',
+      lastUpdated: new Date('2026-12-07T00:00:00Z'),
+    },
+  });
+
+  const marqueedListPath = path.resolve(__dirname, 'data/marqueed_players_list.json');
+  const marqueedListRows: Array<{
+    fullName: string;
+    country: string;
+    isOverseas: boolean;
+    playingRole: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKETKEEPER';
+    battingStyle: string;
+    bowlingStyle: string;
+    testCaps: number | null;
+    odiCaps: number | null;
+    t20Caps: number | null;
+    iplCaps: number | null;
+    basePriceLakhs: number;
+    previousTeamCode: string | null;
+  }> = JSON.parse(fs.readFileSync(marqueedListPath, 'utf-8'));
+
+  for (let i = 0; i < marqueedListRows.length; i++) {
+    const mp = marqueedListRows[i];
+    const extId = `marqlist-${String(i + 1).padStart(3, '0')}`;
+    const data = {
+      externalId: extId,
+      fullName: mp.fullName,
+      photoUrl: null,
+      country: mp.country,
+      isOverseas: mp.isOverseas,
+      playingRole: mp.playingRole,
+      battingStyle: mp.battingStyle,
+      bowlingStyle: mp.bowlingStyle,
+      category: mp.isOverseas ? 'OVERSEAS' : 'CAPPED_INDIAN',
+      cuaStatus: 'Capped',
+      isMarquee: true,
+      registerOrder: i + 1,
+      setNumber: mp.isOverseas ? 2 : 1,
+      setCode: mp.isOverseas ? 'MARQUEE_OS' : 'MARQUEE_IND',
+      testCaps: mp.testCaps,
+      odiCaps: mp.odiCaps,
+      t20Caps: mp.t20Caps,
+      iplCaps: mp.iplCaps,
+      basePriceLakhs: mp.basePriceLakhs,
+      seasonId: seasonMarqueedList.id,
+      previousTeamCode: mp.previousTeamCode,
+      previousAuctionPriceLakhs: null,
+      previousAuctionNote: `Marqueed Players List • ${mp.isOverseas ? 'Capped Overseas' : 'Capped Indian'}`,
+      source: 'Marqueed Players List',
+      lastUpdated: new Date('2026-12-07T00:00:00Z'),
+    };
+    await prisma.player.upsert({
+      where: { externalId: extId },
+      update: data,
+      create: data,
+    });
+  }
+
   console.log(
-    `Seeded ${TEAMS.length} teams, 3 seasons (IPL_2027_MINI: ${regRows.length} register players in 39 sets + ${marqueeRows.length} additional Marquee Players, IPL_2026: ${IPL_2026_PLAYERS.length} players, IPL_2025: ${IPL_2025_PLAYERS.length} players).`
+    `Seeded ${TEAMS.length} teams, 4 seasons (IPL_2027_MINI: ${regRows.length} register + ${marqueeRows.length} Marquee, MARQUEE_PLAYERS_LIST: ${marqueedListRows.length} capped players, IPL_2026: ${IPL_2026_PLAYERS.length} players, IPL_2025: ${IPL_2025_PLAYERS.length} players).`
   );
 }
 

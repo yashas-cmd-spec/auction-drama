@@ -32,7 +32,7 @@ export const CreateRoomPage: React.FC = () => {
   const [maxSquadSize, setMaxSquadSize] = useState(25);
   const [maxOverseas, setMaxOverseas] = useState(8);
   const [bidIncrementLakhs, setBidIncrementLakhs] = useState(25);
-  const [timerDurationSec, setTimerDurationSec] = useState(20);
+  const [timerDurationSec, setTimerDurationSec] = useState(10);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     'CAPPED_INDIAN',
     'UNCAPPED_INDIAN',
@@ -421,9 +421,9 @@ export const CreateRoomPage: React.FC = () => {
                 onChange={(e) => setTimerDurationSec(Number(e.target.value))}
                 className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
               >
-                <option value={10}>10s (Blitz)</option>
+                <option value={10}>10s (Standard)</option>
                 <option value={15}>15s (Fast)</option>
-                <option value={20}>20s (Standard)</option>
+                <option value={20}>20s (Extended)</option>
                 <option value={30}>30s (Tactical)</option>
               </select>
             </div>

@@ -139,7 +139,7 @@ const createRoomSchema = z.object({
   maxSquadSize: z.number().int().min(5).max(30).optional(),
   maxOverseas: z.number().int().min(1).max(12).optional(),
   bidIncrementLakhs: z.number().int().min(5).max(200).default(25),
-  timerDurationSec: z.number().int().min(8).max(60).default(20),
+  timerDurationSec: z.number().int().min(8).max(60).default(10),
   categoryFilter: z.array(z.string()).or(z.string()).default('ALL'),
   allowDuplicateTeams: z.boolean().default(false),
   allowGuests: z.boolean().default(true),

@@ -801,7 +801,7 @@ export async function pauseAuctionForRoom(roomId: string, actorUserId: string) {
 
     const remainingMs = room.auction.timerEndsAt
       ? Math.max(2000, room.auction.timerEndsAt.getTime() - Date.now())
-      : 15000;
+      : 10000;
 
     await prisma.$transaction(async (tx) => {
       await tx.auction.update({

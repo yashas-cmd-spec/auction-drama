@@ -150,7 +150,7 @@ model AuctionSetting {
   maxSquadSize        Int     @default(25)
   maxOverseas         Int     @default(8)
   bidIncrementLakhs   Int     @default(25)
-  timerDurationSec    Int     @default(20)
+  timerDurationSec    Int     @default(10)
   categoryFilter      String  @default("ALL") // JSON list or ALL
   allowDuplicateTeams Boolean @default(false)
   allowGuests         Boolean @default(true)

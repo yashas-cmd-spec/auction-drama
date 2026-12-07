@@ -16,6 +16,7 @@ import {
   withRoomLock,
 } from '../socket/auctionEngine.js';
 import type { Server as SocketIOServer } from 'socket.io';
+import { isOfficial2027MiniAuction } from '../data/official2027.js';
 
 export const roomsRouter = Router();
 
@@ -68,6 +69,7 @@ roomsRouter.get('/public', async (_req, res) => {
 
   const formatted = rooms.map((r) => {
     const claimedTeams = new Set(r.members.map((m) => m.teamId).filter(Boolean)).size;
+    const isTeamWisePurse = isOfficial2027MiniAuction(r.season.code, r.settings?.auctionMode);
     return {
       id: r.id,
       code: r.code,
@@ -80,6 +82,7 @@ roomsRouter.get('/public', async (_req, res) => {
       availableTeamSlots: Math.max(0, 10 - claimedTeams),
       seasonName: r.season.name,
       purseLakhs: r.settings?.purseLakhs || r.season.purseLakhs,
+      isTeamWisePurse,
       allowGuests: r.settings?.allowGuests ?? true,
       createdAt: r.createdAt,
     };
@@ -162,15 +165,17 @@ roomsRouter.post('/', requireAuth, async (req: AuthedRequest, res) => {
     return;
   }
 
-  const minSquad = d.minSquadSize ?? season.minSquadSize;
-  const maxSquad = d.maxSquadSize ?? season.maxSquadSize;
+  const isOfficialMini = isOfficial2027MiniAuction(season.code, d.auctionMode);
+  const minSquad = isOfficialMini ? 18 : d.minSquadSize ?? season.minSquadSize;
+  const maxSquad = isOfficialMini ? 25 : d.maxSquadSize ?? season.maxSquadSize;
+  const maxOverseasVal = isOfficialMini ? 8 : d.maxOverseas ?? season.maxOverseas;
+  const effectivePurseLakhs = isOfficialMini ? 29560 : d.purseLakhs ?? season.purseLakhs;
   if (minSquad > maxSquad) {
     res.status(400).json({ error: 'Minimum squad size cannot exceed maximum squad size' });
     return;
   }
 
   const code = await generateUniqueRoomCode();
-  const isOfficialMini = d.auctionMode === 'OFFICIAL_MINI_AUCTION';
   // Official Mini Auction mode never filters/omits players from the official register
   const categoryFilterStr = isOfficialMini
     ? 'ALL'
@@ -193,19 +198,19 @@ roomsRouter.post('/', requireAuth, async (req: AuthedRequest, res) => {
         settings: {
           create: {
             auctionMode: d.auctionMode,
-            purseLakhs: d.purseLakhs ?? season.purseLakhs,
+            purseLakhs: effectivePurseLakhs,
             minSquadSize: minSquad,
             maxSquadSize: maxSquad,
-            maxOverseas: d.maxOverseas ?? season.maxOverseas,
+            maxOverseas: maxOverseasVal,
             bidIncrementLakhs: d.bidIncrementLakhs,
             timerDurationSec: d.timerDurationSec,
             categoryFilter: categoryFilterStr,
             allowDuplicateTeams: d.allowDuplicateTeams,
             allowGuests: d.allowGuests,
             minParticipants: Math.min(d.minParticipants, d.maxParticipants),
-            rulesSummary: `${
-              isOfficialMini ? 'Official Set-Order Mini Auction' : season.name
-            } • Purse ₹${((d.purseLakhs ?? season.purseLakhs) / 100).toFixed(0)} Cr • Squad ${minSquad}-${maxSquad} • Max ${d.maxOverseas ?? season.maxOverseas} Overseas`,
+            rulesSummary: isOfficialMini
+              ? 'Official IPL 2027 Mini Auction • Team-wise Purses (₹8.75–47.45 Cr) • Official Retained Squads & Slots (Max 25 / 8 OS)'
+              : `${season.name} • Purse ₹${(effectivePurseLakhs / 100).toFixed(0)} Cr • Squad ${minSquad}-${maxSquad} • Max ${maxOverseasVal} Overseas`,
           },
         },
         members: {

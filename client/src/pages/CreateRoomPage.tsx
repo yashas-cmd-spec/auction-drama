@@ -185,11 +185,11 @@ export const CreateRoomPage: React.FC = () => {
                   <ListOrdered className="w-4 h-4" /> Official Mini Auction Mode
                 </span>
                 <span className="px-2 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-[10px] font-bold uppercase text-red-300">
-                  39 Sets • 282 Players
+                  Marquee + 39 Sets
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-1.5">
-                Plays strictly through the official auction register (Set 1 BA1 → Set 39 UAL9, Lot #1 → #282) with exact base prices, categories, and sequence preserved.
+                Official IPL 2027 Mini Auction with team-wise purses (₹8.75–47.45 Cr), retained squads, overseas slot limits, Marquee Players + Sets 1–39.
               </p>
             </button>
 
@@ -326,61 +326,75 @@ export const CreateRoomPage: React.FC = () => {
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                Purse (₹ Crore)
-              </label>
-              <input
-                type="number"
-                min={10}
-                max={500}
-                value={purseCrores}
-                onChange={(e) => setPurseCrores(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
-              />
-            </div>
+            {auctionMode === 'OFFICIAL_MINI_AUCTION' ||
+            seasons.find((s) => s.id === seasonId)?.code === 'IPL_2027_MINI' ? (
+              <div className="col-span-2 sm:col-span-3 lg:col-span-4 rounded-xl bg-amber-500/10 border border-amber-400/35 px-4 py-2.5 flex flex-col justify-center">
+                <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                  Official IPL 2027 Team-Wise Purse & Slots Active
+                </p>
+                <p className="text-[11px] text-slate-300 mt-0.5">
+                  Each franchise starts with its real IPL 2027 remaining purse (₹8.75 Cr – ₹47.45 Cr), retained squad, and official open/overseas slots (Max 25 Squad / Max 8 Overseas).
+                </p>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Purse (₹ Crore)
+                  </label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={500}
+                    value={purseCrores}
+                    onChange={(e) => setPurseCrores(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                Min Squad
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={25}
-                value={minSquadSize}
-                onChange={(e) => setMinSquadSize(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
-              />
-            </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Min Squad
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={25}
+                    value={minSquadSize}
+                    onChange={(e) => setMinSquadSize(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                Max Squad
-              </label>
-              <input
-                type="number"
-                min={5}
-                max={30}
-                value={maxSquadSize}
-                onChange={(e) => setMaxSquadSize(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
-              />
-            </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Max Squad
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={30}
+                    value={maxSquadSize}
+                    onChange={(e) => setMaxSquadSize(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                Max Overseas
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={maxOverseas}
-                onChange={(e) => setMaxOverseas(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
-              />
-            </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Max Overseas
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={maxOverseas}
+                    onChange={(e) => setMaxOverseas(Number(e.target.value))}
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm"
+                  />
+                </div>
+              </>
+            )}
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-400 mb-1">
@@ -422,9 +436,10 @@ export const CreateRoomPage: React.FC = () => {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
               Player Category Filters
             </label>
-            {auctionMode === 'OFFICIAL_MINI_AUCTION' ? (
+            {auctionMode === 'OFFICIAL_MINI_AUCTION' ||
+            seasons.find((s) => s.id === seasonId)?.code === 'IPL_2027_MINI' ? (
               <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3.5 py-2.5">
-                All 282 register players across Sets 1–39 are locked in exact official order (no omissions).
+                Marquee Players set + all 282 register players across Sets 1–39 are locked in exact official order (no omissions).
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">

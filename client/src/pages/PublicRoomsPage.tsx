@@ -156,7 +156,7 @@ export const PublicRoomsPage: React.FC = () => {
                     <div className="rounded-lg bg-slate-950/80 border border-slate-800 p-2.5">
                       <p className="text-[10px] uppercase tracking-wider text-slate-400">Purse</p>
                       <p className="font-display text-lg font-bold text-emerald-300">
-                        {formatCurrencyCompact(room.purseLakhs)}
+                        {room.isTeamWisePurse ? 'Team-wise' : formatCurrencyCompact(room.purseLakhs)}
                       </p>
                     </div>
                   </div>

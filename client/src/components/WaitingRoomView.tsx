@@ -287,7 +287,10 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 SELECT YOUR IPL FRANCHISE
               </h2>
               <p className="text-xs text-slate-400">
-                Purse: {formatCurrencyCompact(room.settings.purseLakhs)} •{' '}
+                {room.isTeamWiseMiniAuction
+                  ? 'Team-wise IPL 2027 Purses & Slots'
+                  : `Purse: ${formatCurrencyCompact(room.settings.purseLakhs)}`}{' '}
+                •{' '}
                 {room.settings.allowDuplicateTeams
                   ? 'Duplicate teams allowed'
                   : 'One franchise per participant'}
@@ -327,6 +330,17 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                     {team.code}
                   </span>
                   <span className="text-[10px] text-slate-400 line-clamp-1">{team.shortName}</span>
+                  {room.officialTeams2027?.[team.code] && (
+                    <div className="mt-1.5 w-full rounded-lg bg-slate-900/90 border border-slate-800 px-1.5 py-1 text-[10px] leading-tight">
+                      <span className="block font-mono-num font-bold text-emerald-300">
+                        {formatCurrencyCompact(room.officialTeams2027[team.code].remainingPurseLakhs)}
+                      </span>
+                      <span className="block text-slate-400 font-mono-num">
+                        {room.officialTeams2027[team.code].totalSlots} Slots •{' '}
+                        {room.officialTeams2027[team.code].overseasSlots} OS
+                      </span>
+                    </div>
+                  )}
                   {claimedBy && (
                     <span
                       className={`mt-1.5 px-2 py-0.5 rounded text-[9px] font-bold truncate max-w-full ${

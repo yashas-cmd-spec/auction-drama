@@ -239,7 +239,15 @@ export const RoomArenaPage: React.FC = () => {
     const q = poolSearch.trim().toLowerCase();
     return roomState.auction.pool.filter((ap) => {
       if (poolRoleFilter !== 'ALL' && ap.player.playingRole !== poolRoleFilter) return false;
-      if (poolCatFilter !== 'ALL' && ap.player.category !== poolCatFilter) return false;
+      if (poolCatFilter === 'MARQUEE') {
+        if (!ap.player.isMarquee) return false;
+      } else if (poolCatFilter === 'MARQUEE_INDIAN') {
+        if (!ap.player.isMarquee || ap.player.isOverseas) return false;
+      } else if (poolCatFilter === 'MARQUEE_OVERSEAS') {
+        if (!ap.player.isMarquee || !ap.player.isOverseas) return false;
+      } else if (poolCatFilter !== 'ALL' && ap.player.category !== poolCatFilter) {
+        return false;
+      }
       if (
         q &&
         !ap.player.fullName.toLowerCase().includes(q) &&
@@ -376,8 +384,8 @@ export const RoomArenaPage: React.FC = () => {
   if (!myMember?.team) bidBlockReason = 'Spectator mode (no team assigned)';
   else if (auction?.status === 'PAUSED') bidBlockReason = 'Auction is paused';
   else if (isHighestBidder) bidBlockReason = 'You hold the highest bid';
-  else if (squadFull) bidBlockReason = 'Squad limit reached';
-  else if (overseasFull) bidBlockReason = 'Overseas limit reached';
+  else if (squadFull) bidBlockReason = 'No squad slots remaining';
+  else if (overseasFull) bidBlockReason = 'No overseas slots remaining';
   else if (!canAfford) bidBlockReason = 'Insufficient purse';
   else if (secondsLeft <= 0) bidBlockReason = 'Closing lot...';
 
@@ -513,9 +521,21 @@ export const RoomArenaPage: React.FC = () => {
 
                   <div className="text-center sm:text-left space-y-2 flex-1">
                     <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2">
-                      {currentPlayer.setNumber && currentPlayer.setCode && (
-                        <span className="px-2.5 py-0.5 rounded bg-red-600/25 border border-red-400/50 text-red-200 text-[11px] font-extrabold uppercase tracking-wider">
-                          SET {currentPlayer.setNumber} • {currentPlayer.setCode} • LOT #{currentPlayer.registerOrder}
+                      {currentPlayer.setCode === 'MARQUEE' ? (
+                        <span className="px-2.5 py-0.5 rounded bg-amber-500/25 border border-amber-400 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
+                          MARQUEE PLAYERS SET
+                        </span>
+                      ) : (
+                        currentPlayer.setNumber &&
+                        currentPlayer.setCode && (
+                          <span className="px-2.5 py-0.5 rounded bg-red-600/25 border border-red-400/50 text-red-200 text-[11px] font-extrabold uppercase tracking-wider">
+                            SET {currentPlayer.setNumber} • {currentPlayer.setCode} • LOT #{currentPlayer.registerOrder}
+                          </span>
+                        )
+                      )}
+                      {currentPlayer.isMarquee && currentPlayer.setCode !== 'MARQUEE' && (
+                        <span className="px-2.5 py-0.5 rounded bg-amber-500/25 border border-amber-400 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
+                          MARQUEE
                         </span>
                       )}
                       <span className="px-2.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
@@ -709,8 +729,17 @@ export const RoomArenaPage: React.FC = () => {
                       <strong className="text-emerald-300 font-mono-num">
                         {formatCurrencyCompact(myTeamSquad.purseRemainingLakhs)}
                       </strong>{' '}
-                      • Squad: {myTeamSquad.playersCount}/{room.settings.maxSquadSize} • OS:{' '}
-                      {myTeamSquad.overseasCount}/{room.settings.maxOverseas}
+                      • Slots Left:{' '}
+                      <strong className="text-amber-300 font-mono-num">
+                        {myTeamSquad.availableSlots ??
+                          Math.max(0, room.settings.maxSquadSize - myTeamSquad.playersCount)}
+                      </strong>{' '}
+                      • OS Left:{' '}
+                      <strong className="text-sky-300 font-mono-num">
+                        {myTeamSquad.availableOverseasSlots ??
+                          Math.max(0, room.settings.maxOverseas - myTeamSquad.overseasCount)}
+                      </strong>{' '}
+                      • Squad: {myTeamSquad.playersCount}/{room.settings.maxSquadSize}
                     </p>
                   </div>
                 </div>
@@ -827,6 +856,9 @@ export const RoomArenaPage: React.FC = () => {
                   className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
                 >
                   <option value="ALL">All Categories</option>
+                  <option value="MARQUEE">★ Marquee Players (All)</option>
+                  <option value="MARQUEE_INDIAN">★ Indian Marquee Players</option>
+                  <option value="MARQUEE_OVERSEAS">★ Overseas Marquee Players</option>
                   <option value="CAPPED_INDIAN">Capped Indian</option>
                   <option value="UNCAPPED_INDIAN">Uncapped Indian</option>
                   <option value="OVERSEAS">Overseas</option>
@@ -845,11 +877,20 @@ export const RoomArenaPage: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-white truncate">
-                        {ap.player.registerOrder ? `#${ap.player.registerOrder} ` : ''}
+                        {ap.player.registerOrder && ap.player.registerOrder > 0
+                          ? `#${ap.player.registerOrder} `
+                          : ''}
                         {ap.player.fullName}
+                        {ap.player.isMarquee && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold uppercase">
+                            MARQUEE
+                          </span>
+                        )}
                       </p>
                       <p className="text-[10px] text-slate-400">
-                        {ap.player.setNumber && ap.player.setCode
+                        {ap.player.setCode === 'MARQUEE'
+                          ? 'Marquee Set • '
+                          : ap.player.setNumber && ap.player.setCode
                           ? `Set ${ap.player.setNumber} (${ap.player.setCode}) • `
                           : ''}
                         {ap.player.country} • {formatRole(ap.player.playingRole)} • Base{' '}

@@ -1,5 +1,10 @@
 import type { Server as SocketIOServer } from 'socket.io';
 import { prisma } from '../db/prisma.js';
+import {
+  getAllOfficial2027TeamConfigs,
+  getOfficial2027TeamConfig,
+  isOfficial2027MiniAuction,
+} from '../data/official2027.js';
 
 // Per-room async mutex to guarantee atomic sequential processing of simultaneous bids & transitions
 const roomLocks = new Map<string, Promise<void>>();
@@ -110,6 +115,11 @@ export async function getSerializedAuctionState(roomId: string) {
       : currentAuctionPlayer.player.basePriceLakhs
     : 0;
 
+  const isMini2027 = isOfficial2027MiniAuction(room.season.code, room.settings?.auctionMode);
+  const officialTeams2027 = isMini2027 ? getAllOfficial2027TeamConfigs() : null;
+  const maxSquadSize = room.settings?.maxSquadSize || 25;
+  const maxOverseas = room.settings?.maxOverseas || 8;
+
   return {
     serverNow: Date.now(),
     room: {
@@ -122,6 +132,8 @@ export async function getSerializedAuctionState(roomId: string) {
       maxParticipants: room.maxParticipants,
       season: room.season,
       settings: room.settings,
+      isTeamWiseMiniAuction: isMini2027,
+      officialTeams2027,
       members: room.members.map((m) => ({
         id: m.id,
         userId: m.userId,
@@ -151,17 +163,23 @@ export async function getSerializedAuctionState(roomId: string) {
           soldCount: auction.players.filter((p) => p.status === 'SOLD').length,
           unsoldCount: auction.players.filter((p) => p.status === 'UNSOLD').length,
           remainingCount: auction.players.filter((p) => p.status === 'PENDING').length,
-          teamSquads: auction.teamSquads.map((ts) => ({
-            ...ts,
-            players: auction.players
-              .filter((ap) => ap.status === 'SOLD' && ap.winningTeamId === ts.teamId)
-              .map((ap) => ({
-                auctionPlayerId: ap.id,
-                player: ap.player,
-                finalBidLakhs: ap.finalBidLakhs || 0,
-                soldAt: ap.soldAt,
-              })),
-          })),
+          teamSquads: auction.teamSquads.map((ts) => {
+            const officialCfg = isMini2027 ? getOfficial2027TeamConfig(ts.team.code) : null;
+            return {
+              ...ts,
+              availableSlots: Math.max(0, maxSquadSize - ts.playersCount),
+              availableOverseasSlots: Math.max(0, maxOverseas - ts.overseasCount),
+              retainedPlayers: officialCfg?.retainedPlayers || [],
+              players: auction.players
+                .filter((ap) => ap.status === 'SOLD' && ap.winningTeamId === ts.teamId)
+                .map((ap) => ({
+                  auctionPlayerId: ap.id,
+                  player: ap.player,
+                  finalBidLakhs: ap.finalBidLakhs || 0,
+                  soldAt: ap.soldAt,
+                })),
+            };
+          }),
           recentBids: auction.bids.map((b) => ({
             id: b.id,
             amountLakhs: b.amountLakhs,
@@ -241,11 +259,9 @@ export async function startAuctionForRoom(roomId: string, actorUserId: string) {
       throw new Error('All participants must select an IPL franchise before starting');
     }
 
-    const isOfficialMini =
-      settings.auctionMode === 'OFFICIAL_MINI_AUCTION' ||
-      room.season.code === 'IPL_2027_MINI';
+    const isOfficialMini = isOfficial2027MiniAuction(room.season.code, settings.auctionMode);
 
-    // In Official Mini Auction mode, never filter/omit players and preserve exact register order (no shuffling!)
+    // In Official Mini Auction mode, never filter/omit players and preserve exact set + register order (Marquee set + Sets 1-39)
     let categories: string[] = [];
     if (!isOfficialMini && settings.categoryFilter && settings.categoryFilter !== 'ALL') {
       try {
@@ -256,15 +272,29 @@ export async function startAuctionForRoom(roomId: string, actorUserId: string) {
       }
     }
 
-    const players = await prisma.player.findMany({
+    const rawPlayers = await prisma.player.findMany({
       where: {
         seasonId: room.seasonId,
         ...(categories.length > 0 ? { category: { in: categories } } : {}),
       },
       orderBy: isOfficialMini
-        ? [{ registerOrder: 'asc' }, { setNumber: 'asc' }]
+        ? [{ setNumber: 'asc' }, { registerOrder: 'asc' }]
         : [{ basePriceLakhs: 'desc' }, { fullName: 'asc' }],
     });
+
+    // Guarantee no retained player appears as an auction-eligible player in IPL 2027 Mini Auction
+    const retainedNameSet = new Set<string>();
+    if (isOfficialMini) {
+      for (const cfg of Object.values(getAllOfficial2027TeamConfigs())) {
+        for (const rp of cfg.retainedPlayers) {
+          retainedNameSet.add(rp.fullName.trim().toLowerCase());
+        }
+      }
+    }
+
+    const players = isOfficialMini
+      ? rawPlayers.filter((p) => !retainedNameSet.has(p.fullName.trim().toLowerCase()))
+      : rawPlayers;
 
     if (players.length === 0) {
       throw new Error('No players match the selected season and category filters');
@@ -309,13 +339,18 @@ export async function startAuctionForRoom(roomId: string, actorUserId: string) {
 
       for (const team of allTeams) {
         const claimingMember = room.members.find((m) => m.teamId === team.id);
+        const officialCfg = isOfficialMini ? getOfficial2027TeamConfig(team.code) : null;
         await tx.teamSquad.create({
           data: {
             auctionId: auction.id,
             teamId: team.id,
             ownerUserId: claimingMember?.userId || null,
-            purseTotalLakhs: settings.purseLakhs,
-            purseRemainingLakhs: settings.purseLakhs,
+            purseTotalLakhs: officialCfg ? officialCfg.remainingPurseLakhs : settings.purseLakhs,
+            purseRemainingLakhs: officialCfg ? officialCfg.remainingPurseLakhs : settings.purseLakhs,
+            playersCount: officialCfg ? officialCfg.retainedCount : 0,
+            overseasCount: officialCfg ? officialCfg.retainedOverseasCount : 0,
+            retainedCount: officialCfg ? officialCfg.retainedCount : 0,
+            retainedOverseasCount: officialCfg ? officialCfg.retainedOverseasCount : 0,
           },
         });
       }
@@ -416,13 +451,13 @@ export async function placeBidForRoom(
 
     if (teamSquad.playersCount >= settings.maxSquadSize) {
       throw new Error(
-        `${member.team.name} has already reached the maximum squad size (${settings.maxSquadSize})`
+        `${member.team.name} has no squad slots remaining (Max ${settings.maxSquadSize})`
       );
     }
 
     if (currentAp.player.isOverseas && teamSquad.overseasCount >= settings.maxOverseas) {
       throw new Error(
-        `${member.team.name} has reached the overseas player limit (${settings.maxOverseas})`
+        `${member.team.name} has no overseas slots remaining (Max ${settings.maxOverseas})`
       );
     }
 

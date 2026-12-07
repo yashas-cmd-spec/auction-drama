@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../db/prisma.js';
 import { AuthedRequest, requireAuth } from '../middleware/auth.js';
+import { getOfficial2027TeamConfig, isOfficial2027MiniAuction } from '../data/official2027.js';
 
 export const auctionRouter = Router();
 
@@ -43,21 +44,34 @@ auctionRouter.get('/:roomId/results', requireAuth, async (req: AuthedRequest, re
   const highestOverseas = sortedByPrice.find((t) => t.player.isOverseas) || null;
   const highestIndian = sortedByPrice.find((t) => !t.player.isOverseas) || null;
 
+  const isMini2027 = isOfficial2027MiniAuction(room.season.code, room.settings?.auctionMode);
+  const maxSquadSize = room.settings?.maxSquadSize || 25;
+  const maxOverseas = room.settings?.maxOverseas || 8;
+
   const teamSummaries = room.auction.teamSquads.map((ts) => {
+    const officialCfg = isMini2027 ? getOfficial2027TeamConfig(ts.team.code) : null;
+    const retainedPlayers = officialCfg?.retainedPlayers || [];
     const squadPlayers = room.auction!.players
       .filter((ap) => ap.status === 'SOLD' && ap.winningTeamId === ts.teamId)
       .map((ap) => ({
         player: ap.player,
         finalBidLakhs: ap.finalBidLakhs || 0,
       }));
+    const allRolePlayers = [
+      ...squadPlayers.map((sp) => sp.player.playingRole),
+      ...retainedPlayers.map((rp) => rp.playingRole),
+    ];
     const roleDistribution = {
-      BATTER: squadPlayers.filter((p) => p.player.playingRole === 'BATTER').length,
-      BOWLER: squadPlayers.filter((p) => p.player.playingRole === 'BOWLER').length,
-      ALL_ROUNDER: squadPlayers.filter((p) => p.player.playingRole === 'ALL_ROUNDER').length,
-      WICKETKEEPER: squadPlayers.filter((p) => p.player.playingRole === 'WICKETKEEPER').length,
+      BATTER: allRolePlayers.filter((r) => r === 'BATTER').length,
+      BOWLER: allRolePlayers.filter((r) => r === 'BOWLER').length,
+      ALL_ROUNDER: allRolePlayers.filter((r) => r === 'ALL_ROUNDER').length,
+      WICKETKEEPER: allRolePlayers.filter((r) => r === 'WICKETKEEPER').length,
     };
     return {
       ...ts,
+      availableSlots: Math.max(0, maxSquadSize - ts.playersCount),
+      availableOverseasSlots: Math.max(0, maxOverseas - ts.overseasCount),
+      retainedPlayers,
       squadPlayers,
       roleDistribution,
     };

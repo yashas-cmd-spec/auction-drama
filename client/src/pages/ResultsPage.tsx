@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Trophy, Download, ArrowLeft, Award, Users } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { formatCurrencyCompact, formatRole } from '../utils/format';
-import { Player, Team } from '../types';
+import { Player, RetainedPlayer, Team } from '../types';
 import { soundEngine } from '../utils/sound';
 
 interface ResultsResponse {
@@ -29,6 +29,9 @@ interface ResultsResponse {
     totalSpentLakhs: number;
     playersCount: number;
     overseasCount: number;
+    availableSlots?: number;
+    availableOverseasSlots?: number;
+    retainedPlayers?: RetainedPlayer[];
     squadPlayers: { player: Player; finalBidLakhs: number }[];
     roleDistribution: Record<string, number>;
   }[];
@@ -191,7 +194,8 @@ export const ResultsPage: React.FC = () => {
               <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider">
                 <th className="py-2.5 pr-4">Franchise</th>
                 <th className="py-2.5 px-3">Players</th>
-                <th className="py-2.5 px-3">Overseas</th>
+                <th className="py-2.5 px-3">Slots Left</th>
+                <th className="py-2.5 px-3">OS Left</th>
                 <th className="py-2.5 px-3">Spent</th>
                 <th className="py-2.5 px-3">Purse Left</th>
                 <th className="py-2.5 pl-3 text-right">Inspect</th>
@@ -205,7 +209,12 @@ export const ResultsPage: React.FC = () => {
                     <span className="font-bold text-white">{ts.team.name}</span>
                   </td>
                   <td className="py-3 px-3 font-mono-num text-slate-200">{ts.playersCount}</td>
-                  <td className="py-3 px-3 font-mono-num text-slate-200">{ts.overseasCount}</td>
+                  <td className="py-3 px-3 font-mono-num text-amber-300">
+                    {ts.availableSlots !== undefined ? ts.availableSlots : '—'}
+                  </td>
+                  <td className="py-3 px-3 font-mono-num text-sky-300">
+                    {ts.availableOverseasSlots !== undefined ? ts.availableOverseasSlots : ts.overseasCount}
+                  </td>
                   <td className="py-3 px-3 font-mono-num text-amber-300 font-bold">
                     {formatCurrencyCompact(ts.totalSpentLakhs)}
                   </td>
@@ -247,17 +256,22 @@ export const ResultsPage: React.FC = () => {
               </div>
             </div>
 
-            {activeTeam.squadPlayers.length === 0 ? (
+            {activeTeam.squadPlayers.length === 0 && (!activeTeam.retainedPlayers || activeTeam.retainedPlayers.length === 0) ? (
               <p className="text-xs text-slate-500">No players acquired by this franchise.</p>
             ) : (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                 {activeTeam.squadPlayers.map((sp, i) => (
                   <div
                     key={i}
-                    className="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between text-xs"
+                    className="rounded-xl bg-slate-950/80 border border-emerald-500/30 px-3.5 py-2.5 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <p className="font-bold text-white">{sp.player.fullName}</p>
+                      <p className="font-bold text-white">
+                        {sp.player.fullName}
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
+                          BOUGHT
+                        </span>
+                      </p>
                       <p className="text-[11px] text-slate-400">
                         {formatRole(sp.player.playingRole)} • {sp.player.country}
                       </p>
@@ -265,6 +279,25 @@ export const ResultsPage: React.FC = () => {
                     <span className="font-mono-num font-bold text-amber-300">
                       {formatCurrencyCompact(sp.finalBidLakhs)}
                     </span>
+                  </div>
+                ))}
+                {(activeTeam.retainedPlayers || []).map((rp) => (
+                  <div
+                    key={`ret-${rp.fullName}`}
+                    className="rounded-xl bg-slate-950/60 border border-slate-800 px-3.5 py-2.5 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-slate-200">
+                        {rp.fullName}
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[9px] font-bold">
+                          RETAINED
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {formatRole(rp.playingRole)} • {rp.country}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400">{rp.note}</span>
                   </div>
                 ))}
               </div>

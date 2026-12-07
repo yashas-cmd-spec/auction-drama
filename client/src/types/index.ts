@@ -10,6 +10,25 @@ export interface User {
   introSeen: boolean;
 }
 
+export interface RetainedPlayer {
+  fullName: string;
+  country: string;
+  isOverseas: boolean;
+  playingRole: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKETKEEPER';
+  battingStyle: string;
+  bowlingStyle: string;
+  note: string;
+}
+
+export interface Official2027TeamConfig {
+  remainingPurseLakhs: number;
+  totalSlots: number;
+  overseasSlots: number;
+  retainedCount: number;
+  retainedOverseasCount: number;
+  retainedPlayers: RetainedPlayer[];
+}
+
 export interface Team {
   id: string;
   code: string;
@@ -19,6 +38,7 @@ export interface Team {
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
+  official2027?: Official2027TeamConfig | null;
 }
 
 export interface AuctionSeason {
@@ -49,6 +69,7 @@ export interface Player {
   bowlingStyle: string;
   category: 'CAPPED_INDIAN' | 'UNCAPPED_INDIAN' | 'OVERSEAS';
   cuaStatus?: string | null;
+  isMarquee?: boolean;
   registerOrder?: number | null;
   setNumber?: number | null;
   setCode?: string | null;
@@ -81,6 +102,7 @@ export interface PublicRoomSummary {
   availableTeamSlots: number;
   seasonName: string;
   purseLakhs: number;
+  isTeamWisePurse?: boolean;
   allowGuests: boolean;
   createdAt: string;
 }
@@ -133,6 +155,11 @@ export interface TeamSquadEntry {
   totalSpentLakhs: number;
   playersCount: number;
   overseasCount: number;
+  retainedCount?: number;
+  retainedOverseasCount?: number;
+  availableSlots?: number;
+  availableOverseasSlots?: number;
+  retainedPlayers?: RetainedPlayer[];
   team: Team;
   players: {
     auctionPlayerId: string;
@@ -154,6 +181,8 @@ export interface RoomStatePayload {
     maxParticipants: number;
     season: AuctionSeason;
     settings: AuctionSetting;
+    isTeamWiseMiniAuction?: boolean;
+    officialTeams2027?: Record<string, Official2027TeamConfig> | null;
     members: RoomMember[];
   };
   auction: {

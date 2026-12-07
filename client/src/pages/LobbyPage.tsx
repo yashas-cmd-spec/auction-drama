@@ -139,7 +139,7 @@ export const LobbyPage: React.FC = () => {
               className="px-5 py-3 rounded-xl bg-gradient-to-r from-red-600/25 via-amber-500/20 to-red-600/25 border border-amber-400/60 hover:border-amber-300 text-amber-200 font-display text-base font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition"
             >
               <Gavel className="w-4 h-4 text-amber-400" />
-              PLAY OFFICIAL MINI AUCTION MODE (282 PLAYERS • 39 SETS)
+              PLAY OFFICIAL IPL 2027 MINI AUCTION (MARQUEE + 39 SETS)
             </Link>
           </div>
         </div>
@@ -217,7 +217,12 @@ export const LobbyPage: React.FC = () => {
                           {room.joinedCount}/{room.maxParticipants} Joined
                         </span>
                         <span>{room.availableTeamSlots} Team Slots Free</span>
-                        <span>Purse: {formatCurrencyCompact(room.purseLakhs)}</span>
+                        <span>
+                          Purse:{' '}
+                          {room.isTeamWisePurse
+                            ? 'Team-wise (₹8.75–47.45 Cr)'
+                            : formatCurrencyCompact(room.purseLakhs)}
+                        </span>
                       </div>
                     </div>
 

@@ -106,7 +106,9 @@ export const AuctionRoundTable: React.FC<AuctionRoundTableProps> = ({
                 <PlayerAvatar player={currentPlayer} size="sm" />
                 <div className="text-left min-w-0">
                   <p className="text-[9px] uppercase tracking-[0.24em] text-amber-400 font-bold">
-                    {currentPlayer.setNumber && currentPlayer.setCode
+                    {currentPlayer.setCode === 'MARQUEE'
+                      ? 'MARQUEE PLAYERS SET'
+                      : currentPlayer.setNumber && currentPlayer.setCode
                       ? `SET ${currentPlayer.setNumber} • ${currentPlayer.setCode} • LOT #${currentPlayer.registerOrder}`
                       : 'ON THE BLOCK'}
                   </p>
@@ -200,7 +202,9 @@ export const AuctionRoundTable: React.FC<AuctionRoundTableProps> = ({
                           {ts.team.code}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono-num">
-                          {ts.playersCount}P
+                          {ts.availableSlots !== undefined
+                            ? `${ts.availableSlots}S • ${ts.availableOverseasSlots ?? 0}OS`
+                            : `${ts.playersCount}P`}
                         </span>
                       </div>
                       <p className="text-[10px] font-mono-num font-bold text-emerald-300 truncate">
@@ -267,7 +271,10 @@ export const AuctionRoundTable: React.FC<AuctionRoundTableProps> = ({
                     {ts.team.code} {isMine && <span className="text-sky-400">• YOU</span>}
                   </p>
                   <p className="text-[10px] text-emerald-300 font-mono-num">
-                    {formatCurrencyCompact(ts.purseRemainingLakhs)} • {ts.playersCount}P
+                    {formatCurrencyCompact(ts.purseRemainingLakhs)} •{' '}
+                    {ts.availableSlots !== undefined
+                      ? `${ts.availableSlots} Slots (${ts.availableOverseasSlots ?? 0} OS)`
+                      : `${ts.playersCount}P`}
                   </p>
                 </div>
               </div>

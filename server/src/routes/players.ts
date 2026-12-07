@@ -3,6 +3,7 @@ import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 import { prisma } from '../db/prisma.js';
 import { AuthedRequest, requireAdmin, requireAuth } from '../middleware/auth.js';
+import { getOfficial2027TeamConfig } from '../data/official2027.js';
 
 export const playersRouter = Router();
 
@@ -18,7 +19,12 @@ playersRouter.get('/teams', async (_req, res) => {
   const teams = await prisma.team.findMany({
     orderBy: { code: 'asc' },
   });
-  res.json({ teams });
+  res.json({
+    teams: teams.map((t) => ({
+      ...t,
+      official2027: getOfficial2027TeamConfig(t.code),
+    })),
+  });
 });
 
 playersRouter.get('/', async (req, res) => {
@@ -27,6 +33,8 @@ playersRouter.get('/', async (req, res) => {
   const role = typeof req.query.role === 'string' ? req.query.role : undefined;
   const category = typeof req.query.category === 'string' ? req.query.category : undefined;
   const country = typeof req.query.country === 'string' ? req.query.country.trim() : undefined;
+  const marquee = req.query.marquee === 'true';
+  const setCode = typeof req.query.setCode === 'string' ? req.query.setCode.trim() : undefined;
 
   let resolvedSeasonId = seasonId;
   if (!resolvedSeasonId) {
@@ -38,7 +46,9 @@ playersRouter.get('/', async (req, res) => {
     where: {
       ...(resolvedSeasonId ? { seasonId: resolvedSeasonId } : {}),
       ...(role && role !== 'ALL' ? { playingRole: role } : {}),
-      ...(category && category !== 'ALL' ? { category } : {}),
+      ...(category && category !== 'ALL' && category !== 'MARQUEE' ? { category } : {}),
+      ...(marquee || category === 'MARQUEE' ? { isMarquee: true } : {}),
+      ...(setCode && setCode !== 'ALL' ? { setCode } : {}),
       ...(country && country !== 'ALL' ? { country } : {}),
       ...(search
         ? {
@@ -51,6 +61,7 @@ playersRouter.get('/', async (req, res) => {
         : {}),
     },
     orderBy: [
+      { setNumber: 'asc' },
       { registerOrder: 'asc' },
       { basePriceLakhs: 'desc' },
       { fullName: 'asc' },

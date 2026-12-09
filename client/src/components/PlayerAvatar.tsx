@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Player } from '../types';
 
 interface PlayerAvatarProps {
   player: Player;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
 }
 
 const COUNTRY_COLORS: Record<string, { bg: string; accent: string }> = {
@@ -19,8 +20,16 @@ const COUNTRY_COLORS: Record<string, { bg: string; accent: string }> = {
   USA: { bg: '#172554', accent: '#ef4444' },
 };
 
-export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ player, size = 'lg' }) => {
+export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
+  player,
+  size = 'lg',
+  className = '',
+}) => {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [player.id, player.photoUrl]);
 
   const initials = player.fullName
     .split(/\s+/)
@@ -30,7 +39,9 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ player, size = 'lg' 
     .join('');
 
   const dim =
-    size === 'lg'
+    size === 'xl'
+      ? 'w-40 h-48 sm:w-48 sm:h-56 lg:w-52 lg:h-64'
+      : size === 'lg'
       ? 'w-36 h-44 sm:w-44 sm:h-52'
       : size === 'md'
       ? 'w-20 h-24'
@@ -41,7 +52,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ player, size = 'lg' 
   if (resolvedSrc && !imgFailed) {
     return (
       <div
-        className={`${dim} rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-900 shadow-2xl shrink-0`}
+        className={`${dim} rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-900 shadow-2xl shrink-0 ${className}`}
       >
         <img
           src={resolvedSrc}
@@ -57,7 +68,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ player, size = 'lg' 
 
   return (
     <div
-      className={`${dim} relative rounded-2xl overflow-hidden border-2 border-amber-400/55 shadow-2xl shrink-0 flex flex-col items-center justify-center`}
+      className={`${dim} relative rounded-2xl overflow-hidden border-2 border-amber-400/55 shadow-2xl shrink-0 flex flex-col items-center justify-center ${className}`}
       style={{
         background: `linear-gradient(170deg, ${theme.bg} 0%, #0b101d 68%, #060911 100%)`,
       }}

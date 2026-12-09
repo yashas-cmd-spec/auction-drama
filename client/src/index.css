@@ -74,3 +74,41 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(212, 175, 55, 0.6);
 }
+
+/* WCC3-Inspired Visual Auction Arena Surfaces */
+.wcc-arena-bg {
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(56, 189, 248, 0.22), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 12% 18%, rgba(168, 85, 247, 0.26), transparent 60%),
+    radial-gradient(ellipse 45% 40% at 88% 18%, rgba(59, 130, 246, 0.24), transparent 60%),
+    radial-gradient(ellipse 80% 35% at 50% 95%, rgba(234, 179, 8, 0.14), transparent 70%),
+    linear-gradient(180deg, #06091e 0%, #0b143b 48%, #070b1d 100%);
+}
+
+.wcc-jumbotron-left {
+  transform: perspective(1100px) rotateY(7deg);
+  transform-origin: left center;
+}
+
+.wcc-jumbotron-right {
+  transform: perspective(1100px) rotateY(-7deg);
+  transform-origin: right center;
+}
+
+.wcc-stage-floor {
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 20%, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.92) 65%, #030612 100%);
+}
+
+@keyframes wcc-scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(250%);
+  }
+}
+
+.wcc-scan-sweep {
+  animation: wcc-scanline 4.5s linear infinite;
+}

@@ -184,6 +184,27 @@ class BroadcastSoundEngine {
     });
   }
 
+  public playPlayerReveal() {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+    const notes = [261.63, 329.63, 392.0, 523.25];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      g.gain.setValueAtTime(0.001, now + idx * 0.045);
+      g.gain.linearRampToValueAtTime(0.11, now + idx * 0.045 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.42);
+      osc.connect(g);
+      g.connect(this.masterGain!);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.45);
+    });
+  }
+
   public playIntroSwell() {
     if (this.muted) return;
     const ctx = this.ensureContext();

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Player } from '../types';
+import { resolvePlayerPhotoUrl } from '../utils/playerPhoto';
 
 interface PlayerAvatarProps {
   player: Player;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'hero';
   className?: string;
 }
 
@@ -25,11 +26,26 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   size = 'lg',
   className = '',
 }) => {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(player.photoUrl || null);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
+    let active = true;
     setImgFailed(false);
-  }, [player.id, player.photoUrl]);
+    setResolvedUrl(player.photoUrl || null);
+
+    if (!player.photoUrl) {
+      void resolvePlayerPhotoUrl(player.fullName, player.photoUrl).then((url) => {
+        if (active && url) {
+          setResolvedUrl(url);
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [player.id, player.fullName, player.photoUrl]);
 
   const initials = player.fullName
     .split(/\s+/)
@@ -39,7 +55,9 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
     .join('');
 
   const dim =
-    size === 'xl'
+    size === 'hero'
+      ? 'w-44 h-56 sm:w-52 sm:h-64 lg:w-60 lg:h-72'
+      : size === 'xl'
       ? 'w-40 h-48 sm:w-48 sm:h-56 lg:w-52 lg:h-64'
       : size === 'lg'
       ? 'w-36 h-44 sm:w-44 sm:h-52'
@@ -47,15 +65,13 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
       ? 'w-20 h-24'
       : 'w-14 h-16';
 
-  const resolvedSrc = player.photoUrl || null;
-
-  if (resolvedSrc && !imgFailed) {
+  if (resolvedUrl && !imgFailed) {
     return (
       <div
-        className={`${dim} rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-900 shadow-2xl shrink-0 ${className}`}
+        className={`${dim} rounded-2xl overflow-hidden border-2 border-amber-400/75 bg-[#12072b] shadow-2xl shrink-0 ${className}`}
       >
         <img
-          src={resolvedSrc}
+          src={resolvedUrl}
           alt={player.fullName}
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover object-top"
